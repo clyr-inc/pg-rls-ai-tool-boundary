@@ -1,0 +1,177 @@
+{
+  "measuredAt": "2026-12-10T15:57:16.118Z",
+  "environment": {
+    "hostArch": "darwin-arm64",
+    "cpuModel": "Apple M3 Max",
+    "cpuCores": 16,
+    "nodeVersion": "v25.7.0",
+    "pgVersion": "PostgreSQL 16.16 (Debian 16.16-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+    "datasetRows": 1000000,
+    "departments": 20,
+    "rowsPerDepartment": 50000,
+    "tablePlusIndexSize": "224 MB",
+    "poolConcurrency": 16
+  },
+  "plans": {
+    "baseline": [
+      "Limit  (cost=0.42..65.50 rows=20 width=28) (actual time=0.083..0.097 rows=20 loops=1)",
+      "  Buffers: shared hit=7 read=3",
+      "  ->  Index Scan using idx_tickets_baseline_dept_status_created on tickets_baseline  (cost=0.42..25598.56 rows=7867 width=28) (actual time=0.082..0.095 rows=20 loops=1)",
+      "        Index Cond: ((dept_id = 'dept_01'::text) AND (status = 'open'::text))",
+      "        Buffers: shared hit=7 read=3",
+      "Planning:",
+      "  Buffers: shared hit=126",
+      "Planning Time: 0.309 ms",
+      "Execution Time: 0.114 ms"
+    ],
+    "rlsInitPlan": [
+      "Limit  (cost=0.44..65.87 rows=20 width=28) (actual time=0.036..0.051 rows=20 loops=1)",
+      "  Buffers: shared hit=10",
+      "  InitPlan 1 (returns $0)",
+      "    ->  Result  (cost=0.00..0.01 rows=1 width=32) (actual time=0.002..0.002 rows=1 loops=1)",
+      "  ->  Index Scan using idx_tickets_rls_initplan_dept_status_created on tickets_rls_initplan  (cost=0.42..25035.03 rows=7652 width=28) (actual time=0.035..0.047 rows=20 loops=1)",
+      "        Index Cond: ((dept_id = $0) AND (status = 'open'::text))",
+      "        Buffers: shared hit=10",
+      "Planning:",
+      "  Buffers: shared hit=135",
+      "Planning Time: 0.261 ms",
+      "Execution Time: 0.075 ms"
+    ],
+    "rlsVolatileTrap": [
+      "Limit  (cost=87024.23..87024.28 rows=20 width=28) (actual time=126.269..126.271 rows=20 loops=1)",
+      "  Buffers: shared hit=16132 read=5862",
+      "  ->  Sort  (cost=87024.23..87042.90 rows=7467 width=28) (actual time=126.269..126.269 rows=20 loops=1)",
+      "        Sort Key: created_at DESC",
+      "        Sort Method: top-N heapsort  Memory: 27kB",
+      "        Buffers: shared hit=16132 read=5862",
+      "        ->  Bitmap Heap Scan on tickets_rls_volatile  (cost=31130.29..86825.54 rows=7467 width=28) (actual time=49.628..120.535 rows=50000 loops=1)",
+      "              Recheck Cond: (status = 'open'::text)",
+      "              Filter: (dept_id = get_current_dept_volatile())",
+      "              Rows Removed by Filter: 100000",
+      "              Heap Blocks: exact=16122",
+      "              Buffers: shared hit=16129 read=5862",
+      "              ->  Bitmap Index Scan on idx_tickets_rls_volatile_dept_status_created  (cost=0.00..31128.42 rows=149333 width=0) (actual time=47.842..47.842 rows=150000 loops=1)",
+      "                    Index Cond: (status = 'open'::text)",
+      "                    Buffers: shared read=5862",
+      "Planning:",
+      "  Buffers: shared hit=52",
+      "Planning Time: 0.121 ms",
+      "Execution Time: 126.797 ms"
+    ]
+  },
+  "benchmarks": {
+    "recent20OpenTickets": {
+      "query": "部門内の最新オープン案件20件取得 (ORDER BY created_at DESC LIMIT 20)",
+      "baseline_app_where": {
+        "serial": {
+          "iterations": 300,
+          "avgMs": 0.44,
+          "p50Ms": 0.41,
+          "p95Ms": 0.61
+        },
+        "concurrent16": {
+          "concurrency": 16,
+          "totalRequests": 2000,
+          "reqPerSec": 22098
+        }
+      },
+      "rls_initplan_set_local": {
+        "serial": {
+          "iterations": 300,
+          "avgMs": 1.29,
+          "p50Ms": 1.22,
+          "p95Ms": 1.64
+        },
+        "concurrent16": {
+          "concurrency": 16,
+          "totalRequests": 2000,
+          "reqPerSec": 5988
+        }
+      },
+      "rls_volatile_fn_trap": {
+        "serial": {
+          "iterations": 40,
+          "avgMs": 85.48,
+          "p50Ms": 84.8,
+          "p95Ms": 91.53
+        },
+        "concurrent16": {
+          "concurrency": 16,
+          "totalRequests": 160,
+          "reqPerSec": 36
+        }
+      }
+    },
+    "singleTicketById": {
+      "query": "案件ID指定の単一レコード参照 (WHERE ticket_id = $1)",
+      "baseline_app_where": {
+        "serial": {
+          "iterations": 300,
+          "avgMs": 0.38,
+          "p50Ms": 0.37,
+          "p95Ms": 0.51
+        },
+        "concurrent16": {
+          "concurrency": 16,
+          "totalRequests": 2000,
+          "reqPerSec": 19055
+        }
+      },
+      "rls_initplan_set_local": {
+        "serial": {
+          "iterations": 300,
+          "avgMs": 1.4,
+          "p50Ms": 1.33,
+          "p95Ms": 1.83
+        },
+        "concurrent16": {
+          "concurrency": 16,
+          "totalRequests": 2000,
+          "reqPerSec": 6001
+        }
+      }
+    },
+    "departmentSummary50k": {
+      "query": "部門内5万件のステータス別件数・金額集計 (GROUP BY status)",
+      "baseline_app_where": {
+        "serial": {
+          "iterations": 100,
+          "avgMs": 20.35,
+          "p50Ms": 20.24,
+          "p95Ms": 23.37
+        },
+        "concurrent16": {
+          "concurrency": 16,
+          "totalRequests": 400,
+          "reqPerSec": 500
+        }
+      },
+      "rls_initplan_set_local": {
+        "serial": {
+          "iterations": 100,
+          "avgMs": 21.87,
+          "p50Ms": 21.74,
+          "p95Ms": 25.16
+        },
+        "concurrent16": {
+          "concurrency": 16,
+          "totalRequests": 400,
+          "reqPerSec": 474
+        }
+      },
+      "rls_volatile_fn_trap": {
+        "serial": {
+          "iterations": 30,
+          "avgMs": 319.06,
+          "p50Ms": 318.28,
+          "p95Ms": 323.92
+        },
+        "concurrent16": {
+          "concurrency": 16,
+          "totalRequests": 120,
+          "reqPerSec": 5
+        }
+      }
+    }
+  }
+}

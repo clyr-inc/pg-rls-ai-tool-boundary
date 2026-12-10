@@ -1,0 +1,17 @@
+{
+  "name": "pg-rls-ai-tool-boundary",
+  "version": "1.0.0",
+  "private": false,
+  "type": "module",
+  "description": "Verification and 1M-row benchmark suite for PostgreSQL 16 Row-Level Security (RLS), connection-pool SET LOCAL isolation, and human-approval queue boundaries for AI agent / MCP tool integrations.",
+  "license": "MIT",
+  "scripts": {
+    "setup": "node src/setup.mjs",
+    "test:boundaries": "node src/verify-boundaries.mjs",
+    "bench": "node src/benchmark-rls.mjs",
+    "verify": "node src/setup.mjs && node src/verify-boundaries.mjs && node src/benchmark-rls.mjs"
+  },
+  "dependencies": {
+    "pg": "^8.13.3"
+  }
+}

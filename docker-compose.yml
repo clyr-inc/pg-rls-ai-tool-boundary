@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: clyr-pg-rls-verify
+    ports:
+      - "127.0.0.1:55499:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: clyr_rls_verify
+    command:
+      - "postgres"
+      - "-c"
+      - "shared_buffers=512MB"
+      - "-c"
+      - "work_mem=32MB"
+      - "-c"
+      - "max_connections=100"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d clyr_rls_verify"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

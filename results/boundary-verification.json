@@ -1,0 +1,49 @@
+{
+  "verifiedAt": "2026-12-10T15:56:06.706Z",
+  "totalChecks": 7,
+  "allPassed": true,
+  "checks": [
+    {
+      "id": "B01",
+      "name": "Missing WHERE dept_id on ID lookup (shared reader leaks vs RLS blocks)",
+      "passed": true,
+      "observed": "shared_reader=1 row (dept_02), ai_rls_agent=0 rows"
+    },
+    {
+      "id": "B02",
+      "name": "Fail-closed when SET LOCAL context is omitted",
+      "passed": true,
+      "observed": "visible_rows_without_context=0"
+    },
+    {
+      "id": "B03",
+      "name": "Connection pool reuse (session SET leaks context vs SET LOCAL resets to 0)",
+      "passed": true,
+      "observed": "after_session_SET=5 rows leaked, after_SET_LOCAL=0 rows"
+    },
+    {
+      "id": "B04",
+      "name": "Table owner bypass trap (table owner sees 1,000/1,000 rows unless non-owner + FORCE RLS)",
+      "passed": true,
+      "observed": "app_owner=1000/1000 rows (bypassed!), ai_rls_agent=50/1000 rows"
+    },
+    {
+      "id": "B05",
+      "name": "Direct UPDATE on business table by AI role rejected by PostgreSQL privileges",
+      "passed": true,
+      "observed": "pg_error_code=42501"
+    },
+    {
+      "id": "B06",
+      "name": "Self-approved proposal (WITH CHECK) and cross-dept ticket target (composite FK) rejected",
+      "passed": true,
+      "observed": "self_approve_err=42501, cross_dept_ticket_fk_err=23503"
+    },
+    {
+      "id": "B07",
+      "name": "Two-step AI proposal -> human approver commit flow succeeds within authorized dept",
+      "passed": true,
+      "observed": "proposal_id=3 (pending -> approved), ticket_1.status=in_progress"
+    }
+  ]
+}
